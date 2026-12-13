@@ -1,0 +1,118 @@
+name: ci
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ---------------------------------------------------------- NutriTray rules
+  # These are the gates no off-the-shelf template gives you. They block the merge.
+  nutritray-gates:
+    name: NutriTray rules
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: nutritray_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 10s
+          --health-timeout 5s --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/nutritray_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+
+      - name: Apply database policies
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+          for f in db/policies/*.sql; do echo "-- $f"; psql "$DATABASE_URL" -q -f "$f"; done
+
+      - name: Gate tests — every gate must pass clean input and fail dirty input
+        run: bash tests/run_gate_tests.sh
+
+      - name: Rule D — the newsletter role cannot reach check_results
+        run: python3 scripts/gates/rule_d.py
+
+      - name: Rule 5 — Layer 1 and Layer 2 never merge
+        run: python3 scripts/gates/layer_separation.py --dsn "$DATABASE_URL" --html apps/web
+
+      - name: Rule 3 — banned lexicon (no health claims, verdicts or grades)
+        run: python3 scripts/gates/lexicon.py apps/web
+
+      - name: England-only wording
+        run: python3 scripts/gates/england_only.py apps/web
+
+      - name: No review or rating structured data
+        run: python3 scripts/gates/no_review_schema.py apps/web
+
+      - name: Rule 6 — every government fact carries a complete FreshnessStamp
+        run: python3 scripts/gates/freshness_stamp.py data/facts --allow-empty
+
+      - name: Rule 4 — every check result is version-stamped and cited
+        run: python3 scripts/gates/version_stamp.py data/checks --allow-empty
+
+      - name: Rule 8 — no school page in the sitemap without a published check
+        run: python3 scripts/gates/sitemap_gate.py --allow-missing
+
+  # ------------------------------------------------------------------ quality
+  html:
+    name: HTML and links
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Lint HTML
+        run: npx --yes htmlhint@1.1.4 "apps/web/**/*.html"
+      - name: Check local links
+        run: npx --yes linkinator@6.1.1 apps/web --recurse --skip "^https?://"
+
+  accessibility:
+    name: Accessibility (WCAG 2.2 AA)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Serve and run axe
+        run: |
+          npx --yes http-server apps/web -p 4321 --silent &
+          npx --yes wait-on http://localhost:4321 -t 30000
+          # Fails on any serious or critical violation.
+          npx --yes @axe-core/cli@4.10.0 http://localhost:4321 \
+            --exit --tags wcag2a,wcag2aa,wcag21a,wcag21aa,wcag22aa
+
+  lighthouse:
+    name: Lighthouse budgets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Lighthouse CI
+        run: npx --yes @lhci/cli@0.14.0 autorun
+
+  # ----------------------------------------------------------------- security
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

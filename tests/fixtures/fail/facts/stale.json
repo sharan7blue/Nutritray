@@ -1,0 +1,15 @@
+[
+  {
+    "id": "fsm-entitlement",
+    "value": "All households on Universal Credit",
+    "source_url": "https://www.gov.uk/apply-free-school-meals",
+    "source_published": "2026-09-01",
+    "checked_on": "2026-09-02",
+    "next_check_due": "2026-10-01"
+  },
+  {
+    "id": "no-stamp",
+    "value": "Breakfast clubs in every primary",
+    "source_url": "https://someblog.example.com/post"
+  }
+]

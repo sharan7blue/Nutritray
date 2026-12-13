@@ -1,0 +1,49 @@
+{
+  "id": "chartwells-mk-spring-2027",
+  "caterer_slug": "chartwells-mk",
+  "term": "spring-2027",
+  "standards_version": "2014_school_regs",
+  "assessed_on": "2027-01-11",
+  "menu_source_url": "https://example-caterer.co.uk/menu.pdf",
+  "menu_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "right_of_reply_opened_on": "2027-01-05",
+  "published": true,
+  "summary": "meets 5 of 7 menu checks",
+  "criteria": [
+    {
+      "id": "SFS-01",
+      "met": true,
+      "citation_url": "https://www.legislation.gov.uk/uksi/2014/1603/schedule/made"
+    },
+    {
+      "id": "SFS-02",
+      "met": true,
+      "citation_url": "https://www.legislation.gov.uk/uksi/2014/1603/schedule/made"
+    },
+    {
+      "id": "SFS-03",
+      "met": true,
+      "citation_url": "https://www.legislation.gov.uk/uksi/2014/1603/schedule/made"
+    },
+    {
+      "id": "SFS-04",
+      "met": true,
+      "citation_url": "https://www.legislation.gov.uk/uksi/2014/1603/schedule/made"
+    },
+    {
+      "id": "SFS-05",
+      "met": true,
+      "citation_url": "https://www.legislation.gov.uk/uksi/2014/1603/schedule/made"
+    },
+    {
+      "id": "SFS-06",
+      "met": false,
+      "citation_url": "https://www.legislation.gov.uk/uksi/2014/1603/schedule/made"
+    },
+    {
+      "id": "SFS-07",
+      "met": false,
+      "citation_url": "https://www.legislation.gov.uk/uksi/2014/1603/schedule/made"
+    }
+  ]
+}

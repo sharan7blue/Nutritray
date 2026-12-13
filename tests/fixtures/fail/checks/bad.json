@@ -1,0 +1,19 @@
+{
+  "id": "nostamp",
+  "caterer_slug": "x",
+  "term": "spring-2027",
+  "assessed_on": "2027-01-11",
+  "summary": "Rated good \u2014 fully compliant",
+  "scratch_cooking_declaration": "yes",
+  "criteria": [
+    {
+      "id": "C1",
+      "met": true
+    },
+    {
+      "id": "SFS-01",
+      "met": true,
+      "citation_url": "https://randomblog.example.com/x"
+    }
+  ]
+}

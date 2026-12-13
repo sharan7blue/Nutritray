@@ -1,0 +1,23 @@
+# gitleaks configuration. Extends the default ruleset with the two credentials
+# that would end this business if they leaked.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "resend-api-key"
+description = "Resend API key"
+regex = '''re_[A-Za-z0-9]{20,}'''
+tags = ["resend", "email"]
+
+[[rules]]
+id = "supabase-service-role"
+description = "Supabase service-role JWT (full database access, bypasses RLS)"
+regex = '''eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}'''
+tags = ["supabase", "database"]
+
+[allowlist]
+description = "Fixtures and documentation"
+paths = [
+  '''tests/fixtures/''',
+  '''docs/''',
+]
