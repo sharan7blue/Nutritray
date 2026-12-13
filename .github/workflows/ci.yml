@@ -43,6 +43,11 @@ jobs:
       - name: Gate tests — every gate must pass clean input and fail dirty input
         run: bash tests/run_gate_tests.sh
 
+      - name: Deterministic evals (these block the merge)
+        run: |
+          pip install -q pytest
+          python3 -m pytest evals -m "not behavioural"
+
       - name: Rule D — the newsletter role cannot reach check_results
         run: python3 scripts/gates/rule_d.py
 
@@ -116,3 +121,34 @@ jobs:
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Google's harness-engineering guidance: do not block pull requests on single noisy
+  # runs. Track the aggregate pass rate over time as a directional signal instead.
+  # https://developers.googleblog.com/the-anatomy-of-harness-engineering-how-to-evaluate-iterate-and-guard-ai-coding-agents/
+  behavioural-evals:
+    name: Behavioural evals (trend only, never blocks)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - name: Run and record the pass rate
+        run: |
+          pip install -q pytest
+          set +e
+          python3 -m pytest evals -m behavioural -q --junitxml=/tmp/b.xml
+          set -e
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET, pathlib, subprocess, os
+          try:
+              s = ET.parse('/tmp/b.xml').getroot()
+          except Exception:
+              raise SystemExit(0)
+          suite = s if s.tag == 'testsuite' else s.find('testsuite')
+          total = int(suite.get('tests', 0)); failed = int(suite.get('failures', 0)) + int(suite.get('errors', 0))
+          skipped = int(suite.get('skipped', 0))
+          passed = total - failed - skipped
+          subprocess.run(['python3', 'evals/report_pass_rate.py', '--passed', str(passed),
+                          '--failed', str(failed), '--ref', os.environ.get('GITHUB_SHA', '')[:7]])
+          PY

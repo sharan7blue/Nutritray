@@ -1,15 +1,50 @@
 {
+  "$comment": [
+    "Guardrails are layered in the order Google's harness-engineering codelab sets out:",
+    "sandbox the blast radius first, then per-tool-call static rules, then a classifier",
+    "for what a regex cannot express. Static rules evaluate deny, then ask, then allow.",
+    "A hook deny blocks even an allow-listed command; a static deny still wins.",
+    "Source: codelabs.developers.google.com/harness-engineering-antigravity"
+  ],
+  "sandbox": {
+    "enabled": true,
+    "network": "deny",
+    "writePaths": ["./", "/tmp"],
+    "denyPaths": ["~/.ssh", "~/.aws", "~/.config/gcloud", ".env", ".env.*"]
+  },
   "permissions": {
     "deny": [
       "Bash(git push origin main*)",
       "Bash(git push * main*)",
       "Bash(git push --force*)",
       "Bash(git push -f*)",
+      "Read(./.env)",
+      "Read(./.env.*)",
       "mcp__Gmail__send_message",
       "mcp__Gmail__forward",
-      "mcp__Gmail__reply",
-      "Bash(psql*production*)",
-      "Bash(*resend.com/emails*)"
+      "mcp__Gmail__reply"
+    ],
+    "ask": [
+      "Bash(psql*)",
+      "Bash(curl*)",
+      "Bash(npm publish*)",
+      "Bash(gh api -X POST*)",
+      "Bash(gh api -X PATCH*)",
+      "Bash(gh api -X PUT*)",
+      "Bash(gh api -X DELETE*)",
+      "Bash(regex:\\b(dig|nsupdate)\\b)"
+    ],
+    "allow": [
+      "Bash(python3 scripts/gates/*)",
+      "Bash(bash tests/run_gate_tests.sh)",
+      "Bash(python3 -m pytest*)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git add*)",
+      "Bash(git commit*)",
+      "Bash(npx --yes htmlhint*)",
+      "Bash(npx --yes linkinator*)"
     ]
   },
   "hooks": {
@@ -17,7 +52,8 @@
       {
         "matcher": "Bash",
         "hooks": [
-          { "type": "command", "command": "./scripts/hooks/block-main-push.sh" }
+          { "type": "command", "command": "./scripts/hooks/block-main-push.sh" },
+          { "type": "command", "command": "./scripts/hooks/safety_gate.py" }
         ]
       }
     ]
