@@ -32,7 +32,7 @@ jobs:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/nutritray_test
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with: { python-version: '3.13' }
 
       - name: Apply database policies
@@ -131,7 +131,7 @@ jobs:
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with: { python-version: '3.13' }
       - name: Run and record the pass rate
         run: |
