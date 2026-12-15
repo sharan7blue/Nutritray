@@ -80,9 +80,21 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      - name: Are there any pages yet?
+        id: pages
+        run: |
+          if [ -n "$(find apps/web -name '*.html' -print -quit 2>/dev/null)" ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::apps/web holds no HTML yet, so this check has nothing to measure. It runs for real as soon as the first page lands."
+          fi
+        shell: bash
       - name: Lint HTML
+        if: steps.pages.outputs.found == 'true'
         run: npx --yes htmlhint@1.1.4 "apps/web/**/*.html"
       - name: Check local links
+        if: steps.pages.outputs.found == 'true'
         run: npx --yes linkinator@6.1.1 apps/web --recurse --skip "^https?://"
 
   accessibility:
@@ -92,7 +104,18 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      - name: Are there any pages yet?
+        id: pages
+        run: |
+          if [ -n "$(find apps/web -name '*.html' -print -quit 2>/dev/null)" ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::apps/web holds no HTML yet, so this check has nothing to measure. It runs for real as soon as the first page lands."
+          fi
+        shell: bash
       - name: Serve and run axe
+        if: steps.pages.outputs.found == 'true'
         run: |
           npx --yes http-server apps/web -p 4321 --silent &
           npx --yes wait-on http://localhost:4321 -t 30000
@@ -107,7 +130,18 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      - name: Are there any pages yet?
+        id: pages
+        run: |
+          if [ -n "$(find apps/web -name '*.html' -print -quit 2>/dev/null)" ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::apps/web holds no HTML yet, so this check has nothing to measure. It runs for real as soon as the first page lands."
+          fi
+        shell: bash
       - name: Lighthouse CI
+        if: steps.pages.outputs.found == 'true'
         run: npx --yes @lhci/cli@0.14.0 autorun
 
   # ----------------------------------------------------------------- security
